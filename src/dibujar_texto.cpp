@@ -1,0 +1,16 @@
+#include "../include/dibujar_texto.hpp"
+
+void Button_DrawTextCentered(const char *text, Rectangle btn, int fontSize, Color color)
+{
+    int textWidth = MeasureText(text, fontSize);
+    int textX = btn.x + (btn.width - textWidth) / 2;
+    int textY = btn.y + (btn.height - fontSize) / 2;
+    DrawText(text, textX, textY, fontSize, color);
+}
+
+void Text_DrawTitleCentered(const char *text, int y, int fontSize, Color color)
+{
+    int textWidth = MeasureText(text, fontSize);
+    int textX = (500 - textWidth) / 2;
+    DrawText(text, textX, y, fontSize, color);
+}
