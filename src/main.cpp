@@ -10,6 +10,8 @@ int main(void)
     const int screenWidth = 800;
     const int screenHeight = 450;
 
+    
+    Rectangle botonJugar = {(float)(screenWidth / 2 - 125), 250, 250, 50};
     InitWindow(screenWidth, screenHeight, "raylib [core] example - basic window");
 
     SetTargetFPS(60);               // SeBBt our game to run at 60 frames-per-second

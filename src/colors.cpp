@@ -1,4 +1,4 @@
-#include "../include/colors.h"
+#include "../include/colors.hpp"
 using namespace std;
 const Color neruGrey = {69, 70, 65, 255};
 const Color neruYellow = {242, 188, 87, 255};
