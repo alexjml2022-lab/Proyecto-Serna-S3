@@ -1,0 +1,20 @@
+# Archivos de rastreo y logs
+rastreo.log
+*.log
+
+# Ejecutables y archivos objeto
+*.exe
+*.out
+*.o
+*.obj
+*.dll
+*.so
+*.a
+
+# Carpetas de compilacion o temporales
+build/
+output/
+
+# Archivos de sistema o editor
+.DS_Store
+Thumbs.db

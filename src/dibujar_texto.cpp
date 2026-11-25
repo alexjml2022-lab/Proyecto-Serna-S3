@@ -11,6 +11,6 @@ void Button_DrawTextCentered(const char *text, Rectangle btn, int fontSize, Colo
 void Text_DrawTitleCentered(const char *text, int y, int fontSize, Color color)
 {
     int textWidth = MeasureText(text, fontSize);
-    int textX = (500 - textWidth) / 2;
+    int textX = ((textWidth) / 2)+170;
     DrawText(text, textX, y, fontSize, color);
 }
