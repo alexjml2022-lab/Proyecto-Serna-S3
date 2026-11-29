@@ -46,3 +46,15 @@ void grid::Grid_Dibujar()
         }
     }
 }
+
+void grid::Gridxd(grid &g)
+{
+    for (size_t rengs = 0; rengs < this->numRens; rengs++)
+    {
+        for (size_t cols = 0; cols < this->numCols; cols++)
+        {
+            DrawRectangle(cols * this->tamCelda + 200, rengs * this->tamCelda + 100, this->tamCelda - .1, this->tamCelda - .1, BLACK);
+            
+        }
+    }
+}

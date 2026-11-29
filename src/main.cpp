@@ -68,9 +68,14 @@ int main(void)
                 estadoj = MENU;
             }
 
-            break;
         case JUEGOI:
+            if (ratonSobreBotonRegresar && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+            {
+                grid.Grid_Borrar();
+                estadoj = MENU;
+            }
             break;
+
         default:
             break;
         }
@@ -113,6 +118,7 @@ int main(void)
                 DrawRectangleRoundedLines(botonRegresar, 0.3f, 6, WHITE);
             }
         }
+
         // Dibujos---------------------------------------------------------------------------------
         switch (estadoj)
         {
@@ -143,7 +149,13 @@ int main(void)
             DrawRectangleRounded(botonSugerir, 0.3f, 6, ratonSobreBotonSugerir ? LIGHTGRAY : tetoRed);
             Button_DrawTextCentered("Sugerir", botonSugerir, 20, WHITE);
             break;
-            
+
+        case JUEGOI:
+            grid.Grid_Dibujar();
+            // Boton Regresar-----------------------------------------------------------------------------
+            DrawRectangleRounded(botonRegresar, 0.3f, 6, ratonSobreBotonRegresar ? LIGHTGRAY : tetoRed);
+            Button_DrawTextCentered("Regresar", botonRegresar, 20, WHITE);
+            break;
         default:
             break;
         }

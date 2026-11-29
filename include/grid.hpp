@@ -15,5 +15,5 @@ public:
     void Grid_Borrar();
     void Grid_Dibujar();
     void Grid_InicializarMatriz();
-
+    void Gridxd(grid &grid);
 };

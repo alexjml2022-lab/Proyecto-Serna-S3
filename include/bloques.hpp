@@ -2,7 +2,7 @@
 class bloques
 {
 private:
-    /* data */
+    int id;
 public:
     bloques(/* args */);
     ~bloques();
