@@ -2,59 +2,131 @@
 #include <iostream>
 using namespace std;
 
+grid::grid() : celdas(nullptr), numRens(3), numCols(3), tamCelda(125), originX(200.0f), originY(100.0f) {}
+
+Rectangle grid::CalcularRectCelda(int r, int c) const
+{
+    float gap = 4.0f;
+    return Rectangle{
+        originX + c * tamCelda + gap,
+        originY + r * tamCelda + gap,
+        tamCelda - gap * 2.0f,
+        tamCelda - gap * 2.0f};
+}
 void grid::Grid_Iniciar()
 {
     this->numCols = 3;
     this->numRens = 3;
     this->tamCelda = 125;
+    this->originX = 200.0f;
+    this->originY = 100.0f;
     this->Grid_InicializarMatriz();
 }
 
 void grid::Grid_InicializarMatriz()
 {
-    this->Grid = new int *[this->numRens];
-    for (size_t rengs = 0; rengs < this->numRens; rengs++)
+    Grid_Borrar();
+    /* Pa' que jale */
+    int inicial[3][3] = {
+        {1, 2, 3},
+        {4, 5, 6},
+        {7, 8, 0}};
+
+    this->celdas = new bloques *[this->numRens];
+    int idContador = 0;
+
+    for (int r = 0; r < this->numRens; r++)
     {
-        this->Grid[rengs] = new int[this->numCols];
-        for (size_t cols = 0; cols < this->numCols; cols++)
+        this->celdas[r] = new bloques[this->numCols];
+        for (int c = 0; c < this->numCols; c++)
         {
-            this->Grid[rengs][cols] = 0;
+            Rectangle rect = CalcularRectCelda(r, c);
+            this->celdas[r][c] = bloques(idContador++, this->tamCelda, inicial[r][c], rect);
         }
     }
 }
 
 void grid::Grid_Borrar()
 {
-    if (this->Grid != nullptr)
+    if (this->celdas != nullptr)
     {
         for (size_t i = 0; i < this->numRens; i++)
         {
-            delete[] this->Grid[i];
+            delete[] this->celdas[i];
         }
-        delete[] this->Grid;
-        this->Grid = nullptr;
+        delete[] this->celdas;
+        this->celdas = nullptr;
+    }
+}
+
+bool grid::IntentarMoverBloque(int r, int c)
+{
+    if (this->celdas == nullptr)
+        return false;
+    if (this->celdas[r][c].getNum() == 0)
+        return false;
+
+    const int dr[4] = {-1, 1, 0, 0};
+    const int dc[4] = {0, 0, -1, 1};
+
+    for (int i = 0; i < 4; i++)
+    {
+        int nr = r + dr[i];
+        int nc = c + dc[i];
+
+        if (nr >= 0 && nr < this->numRens && nc >= 0 && nc < this->numCols)
+        {
+            if (this->celdas[nr][nc].getNum() == 0)
+            {
+                int valorbloIntentarMoverBloque = this->celdas[r][c].getNum();
+                this->celdas[nr][nc].setNum(valorbloIntentarMoverBloque);
+                this->celdas[r][c].setNum(0);
+                return true;
+            }
+        }
+    }
+
+    /*  En construccion para omplementar a* uwu */
+    return false;
+}
+
+void grid::Grid_Actualizar()
+{
+    if (this->celdas == nullptr)
+        return;
+
+    for (int r = 0; r < this->numRens; r++)
+    {
+        for (int c = 0; c < this->numCols; c++)
+        {
+            this->celdas[r][c].setRect(CalcularRectCelda(r, c));
+
+            if (this->celdas[r][c].Seleccionado())
+            {
+                if (IntentarMoverBloque(r, c))
+                {
+                    return;
+                }
+            }
+        }
     }
 }
 
 void grid::Grid_Dibujar()
 {
-    for (size_t rengs = 0; rengs < this->numRens; rengs++)
+    if (this->celdas == nullptr)
+        return;
+
+    for (int r = 0; r < this->numRens; r++)
     {
-        for (size_t cols = 0; cols < this->numCols; cols++)
+        for (int c = 0; c < this->numCols; c++)
         {
-            DrawRectangle(cols * this->tamCelda + 200, rengs * this->tamCelda + 100, this->tamCelda - .1, this->tamCelda - .1, BLACK);
+            this->celdas[r][c].Dibujar();
         }
     }
 }
 
 void grid::Gridxd(grid &g)
 {
-    for (size_t rengs = 0; rengs < this->numRens; rengs++)
-    {
-        for (size_t cols = 0; cols < this->numCols; cols++)
-        {
-            DrawRectangle(cols * this->tamCelda + 200, rengs * this->tamCelda + 100, this->tamCelda - .1, this->tamCelda - .1, BLACK);
-            
-        }
-    }
+    g.Grid_Dibujar();
 }

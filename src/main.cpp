@@ -25,6 +25,7 @@ int main(void)
     //  Mouse------------------------
 
     grid grid;
+    grid.Grid_Iniciar();
     // Main game loop-----------------------------------------------------------------------
     estados estadoj = MENU;
     while (!WindowShouldClose()) // Detect window close button or ESC key
@@ -64,14 +65,12 @@ int main(void)
         case JUEGOM:
             if (ratonSobreBotonRegresar && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
             {
-                grid.Grid_Borrar();
                 estadoj = MENU;
             }
 
         case JUEGOI:
             if (ratonSobreBotonRegresar && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
             {
-                grid.Grid_Borrar();
                 estadoj = MENU;
             }
             break;
@@ -140,6 +139,7 @@ int main(void)
             break;
 
         case JUEGOM:
+            grid.Grid_Actualizar();
             grid.Grid_Dibujar();
             // Boton Regresar-----------------------------------------------------------------------------
             DrawRectangleRounded(botonRegresar, 0.3f, 6, ratonSobreBotonRegresar ? LIGHTGRAY : tetoRed);
@@ -151,6 +151,7 @@ int main(void)
             break;
 
         case JUEGOI:
+            grid.Grid_Actualizar();
             grid.Grid_Dibujar();
             // Boton Regresar-----------------------------------------------------------------------------
             DrawRectangleRounded(botonRegresar, 0.3f, 6, ratonSobreBotonRegresar ? LIGHTGRAY : tetoRed);
