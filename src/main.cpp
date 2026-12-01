@@ -3,11 +3,13 @@
 #include "dibujar_texto.hpp"
 #include "botones.hpp"
 #include "grid.hpp"
+#include "recuadrosPJI.hpp"
 enum estados
 {
     MENU,
     JUEGOM,
-    PREGUNTAJI,
+    PREGUNTAJI_INI,
+    PREGUNTAJI_META,
     JUEGOI
 };
 //------------------------------------------------------------------------------------
@@ -27,6 +29,30 @@ int main(void)
 
     grid grid;
     grid.Grid_Iniciar();
+
+    vector<recuadrosPJI> recibir_INI;
+    for (int i = 0; i < 9; i++)
+    {
+        Rectangle rec = {
+            100.0f + (i % 3) * 80.0f,
+            150.0f + (i / 3) * 70.0f,
+            65.0f,
+            45.0f};
+        recibir_INI.emplace_back(rec, 1);
+    }
+
+    vector<recuadrosPJI> recibir_META;
+    for (int i = 0; i < 9; i++)
+    {
+        Rectangle rec = {
+            100.0f + (i % 3) * 80.0f,
+            150.0f + (i / 3) * 70.0f,
+            65.0f,
+            45.0f};
+        recibir_META.emplace_back(rec, 1);
+    }
+    vector<int> orden_INI;
+    vector<int> orden_META;
     // Main game loop-----------------------------------------------------------------------
     estados estadoj = MENU;
     while (!WindowShouldClose()) // Detect window close button or ESC key
@@ -37,17 +63,21 @@ int main(void)
 
         // MouseMenu----------------------------------------------------------
         bool ratonSobreBotonJugarM = CheckCollisionPointRec(raton_posicion, botonJugarM);
-        bool ratonSobreBotonPreguntarJI = CheckCollisionPointRec(raton_posicion, botonPreguntarJI);
+        bool ratonSobreBotonPreguntarJI_INI = CheckCollisionPointRec(raton_posicion, botonPreguntarJI_INI);
 
         // MouseJuegoManual----------------------------------------------------------
         bool ratonSobreBotonSugerir = CheckCollisionPointRec(raton_posicion, botonSugerir);
 
-        // MousePreguntarJI---------------------------------------------------------------------
+        // MousePreguntarJI_META------------------------------------------------------------------
+        bool ratonSobreBotonPreguntarJI_META = CheckCollisionPointRec(raton_posicion, botonPreguntarJI_META);
+        // MouseJugarI---------------------------------------------------------------------
         bool ratonSobreBotonJugarI = CheckCollisionPointRec(raton_posicion, botonJugarI);
 
         // MouseRegresar------------------------------------------------------
         bool ratonSobreBotonRegresar = CheckCollisionPointRec(raton_posicion, botonRegresar);
         bool ratonSobreBotonSalir = CheckCollisionPointRec(raton_posicion, botonSalir);
+
+        /*---------------------------LOGICA----------------------------------------------------------------------*/
         switch (estadoj)
         {
         case MENU:
@@ -56,9 +86,9 @@ int main(void)
                 grid.Grid_Iniciar();
                 estadoj = JUEGOM;
             }
-            else if (ratonSobreBotonPreguntarJI && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+            else if (ratonSobreBotonPreguntarJI_INI && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
             {
-                estadoj = PREGUNTAJI;
+                estadoj = PREGUNTAJI_INI;
             }
             else if (ratonSobreBotonSalir && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
             {
@@ -71,15 +101,43 @@ int main(void)
             {
                 estadoj = MENU;
             }
+            break;
 
-        case PREGUNTAJI:
+        case PREGUNTAJI_INI:
+            for (recuadrosPJI &recibe : recibir_INI)
+            {
+                recibe.actualizar(raton_posicion);
+            }
+            if (ratonSobreBotonPreguntarJI_META && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+            {
+                orden_INI.clear();
+                orden_INI.reserve(recibir_INI.size());
+
+                for (recuadrosPJI &recibe : recibir_INI)
+                {
+                    orden_INI.push_back(recibe.AEntero(0));
+                }
+                estadoj = PREGUNTAJI_META;
+            }
+            break;
+
+        case PREGUNTAJI_META:
+            for (recuadrosPJI &recibe : recibir_META)
+            {
+                recibe.actualizar(raton_posicion);
+            }
             if (ratonSobreBotonJugarI && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
             {
-                grid.Grid_Iniciar();
+                orden_META.clear();
+                orden_META.reserve(recibir_META.size());
+                for (recuadrosPJI &recibe : recibir_META)
+                {
+                    orden_META.push_back(recibe.AEntero(0));
+                }
                 estadoj = JUEGOI;
             }
-
             break;
+
         case JUEGOI:
             if (ratonSobreBotonRegresar && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
             {
@@ -105,9 +163,9 @@ int main(void)
             {
                 DrawRectangleRoundedLines(botonJugarM, 0.3f, 6, WHITE);
             }
-            else if (ratonSobreBotonPreguntarJI)
+            else if (ratonSobreBotonPreguntarJI_INI)
             {
-                DrawRectangleRoundedLines(botonPreguntarJI, 0.3f, 6, WHITE);
+                DrawRectangleRoundedLines(botonPreguntarJI_INI, 0.3f, 6, WHITE);
             }
             else if (ratonSobreBotonRegresar)
             {
@@ -129,7 +187,14 @@ int main(void)
                 DrawRectangleRoundedLines(botonRegresar, 0.3f, 6, WHITE);
             }
         }
-        else if (estadoj == PREGUNTAJI)
+        else if (estadoj == PREGUNTAJI_INI)
+        {
+            if (ratonSobreBotonPreguntarJI_META)
+            {
+                DrawRectangleRoundedLines(botonPreguntarJI_META, 0.3f, 6, WHITE);
+            }
+        }
+        else if (estadoj == PREGUNTAJI_META)
         {
             if (ratonSobreBotonJugarI)
             {
@@ -156,8 +221,8 @@ int main(void)
             Button_DrawTextCentered("Juego Manual", botonJugarM, 28, WHITE);
 
             // Botones de Juego Inteligente(estado que preguinta)------------------------------------------------------------------------
-            DrawRectangleRounded(botonPreguntarJI, 0.3f, 6, ratonSobreBotonPreguntarJI ? LIGHTGRAY : tetoRed);
-            Button_DrawTextCentered("Juego Inteligente", botonPreguntarJI, 28, WHITE);
+            DrawRectangleRounded(botonPreguntarJI_INI, 0.3f, 6, ratonSobreBotonPreguntarJI_INI ? LIGHTGRAY : tetoRed);
+            Button_DrawTextCentered("Juego Inteligente", botonPreguntarJI_INI, 28, WHITE);
 
             // Boton salir-----------------------------------------------------------------------------
             DrawRectangleRounded(botonSalir, 0.3f, 6, ratonSobreBotonSalir ? LIGHTGRAY : tetoRed);
@@ -176,7 +241,21 @@ int main(void)
             Button_DrawTextCentered("Sugerir", botonSugerir, 20, WHITE);
             break;
 
-        case PREGUNTAJI:
+        case PREGUNTAJI_INI:
+            for (recuadrosPJI &recibe : recibir_INI)
+            {
+                recibe.dibujar();
+            }
+
+            DrawRectangleRounded(botonPreguntarJI_META, 0.3f, 6, ratonSobreBotonPreguntarJI_META ? LIGHTGRAY : tetoRed);
+            Button_DrawTextCentered("Siguiente", botonPreguntarJI_META, 28, WHITE);
+            break;
+
+        case PREGUNTAJI_META:
+            for (recuadrosPJI &recibe : recibir_META)
+            {
+                recibe.dibujar();
+            }
             DrawRectangleRounded(botonJugarI, 0.3f, 6, ratonSobreBotonJugarI ? LIGHTGRAY : tetoRed);
             Button_DrawTextCentered("Iniciar", botonJugarI, 28, WHITE);
             break;

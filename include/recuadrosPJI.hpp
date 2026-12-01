@@ -1,0 +1,89 @@
+#pragma once
+#include <raylib.h>
+#include <string>
+#include <colors.hpp>
+#include <vector>
+using namespace std;
+class recuadrosPJI
+{
+private:
+    Rectangle caja;
+    string texto;
+    bool activa;
+    int maxChars;
+
+public:
+    recuadrosPJI(Rectangle caja, int maxChars = 1, const string &inicial = "")
+        : caja(caja), texto(inicial), activa(false), maxChars(maxChars) {};
+
+    void actualizar(Vector2 raton)
+    {
+        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+        {
+            activa = CheckCollisionPointRec(raton, caja);
+        }
+        if (!activa)
+        {
+            return;
+        }
+        int key = GetCharPressed();
+        while (key > 0)
+        {
+            if (key >= '1' && key <= '9' && texto.size() < maxChars)
+            {
+                if (maxChars == 1)
+                {
+                    texto = string(1, static_cast<char>(key));
+                }
+                else if (static_cast<int>(texto.size()) < maxChars)
+                {
+                    texto.push_back(static_cast<char>(key));
+                }
+            }
+            key = GetCharPressed();
+        }
+        if (IsKeyPressed(KEY_BACKSPACE) && !texto.empty())
+        {
+            texto.pop_back();
+        }
+    };
+
+    void dibujar() const
+    {
+        Color fondo = activa ? WHITE : tetoGrey;
+        Color borde = activa ? tetoRed : tetoDark;
+
+        DrawRectangleRec(caja, fondo);
+        DrawRectangleLinesEx(caja, 2.0f, borde);
+
+        const char *str = texto.empty() ? "1" : texto.c_str();
+        Color colorTexto = texto.empty() ? tetoGrey : tetoDark;
+        DrawText(str, caja.x + 22, caja.y + 10, 24, colorTexto);
+    };
+
+    int AEntero(int defecto = 1) const
+    {
+        if (texto.empty())
+        {
+            return defecto;
+        }
+        try
+        {
+            return stoi(texto);
+        }
+        catch (const std::exception &e)
+        {
+            return defecto;
+        }
+    };
+
+    bool EstaActiva()
+    {
+        return activa;
+    }
+    void limpiar()
+    {
+        texto.clear();
+        activa = false;
+    };
+};
