@@ -7,6 +7,7 @@ enum estados
 {
     MENU,
     JUEGOM,
+    PREGUNTAJI,
     JUEGOI
 };
 //------------------------------------------------------------------------------------
@@ -36,10 +37,13 @@ int main(void)
 
         // MouseMenu----------------------------------------------------------
         bool ratonSobreBotonJugarM = CheckCollisionPointRec(raton_posicion, botonJugarM);
-        bool ratonSobreBotonJugarI = CheckCollisionPointRec(raton_posicion, botonJugarI);
+        bool ratonSobreBotonPreguntarJI = CheckCollisionPointRec(raton_posicion, botonPreguntarJI);
 
         // MouseJuegoManual----------------------------------------------------------
         bool ratonSobreBotonSugerir = CheckCollisionPointRec(raton_posicion, botonSugerir);
+
+        // MousePreguntarJI---------------------------------------------------------------------
+        bool ratonSobreBotonJugarI = CheckCollisionPointRec(raton_posicion, botonJugarI);
 
         // MouseRegresar------------------------------------------------------
         bool ratonSobreBotonRegresar = CheckCollisionPointRec(raton_posicion, botonRegresar);
@@ -52,11 +56,11 @@ int main(void)
                 grid.Grid_Iniciar();
                 estadoj = JUEGOM;
             }
-            else if (ratonSobreBotonJugarI && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+            else if (ratonSobreBotonPreguntarJI && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
             {
-                estadoj = JUEGOI;
+                estadoj = PREGUNTAJI;
             }
-            if (ratonSobreBotonSalir && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+            else if (ratonSobreBotonSalir && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
             {
                 CloseWindow();
                 return 0;
@@ -68,6 +72,14 @@ int main(void)
                 estadoj = MENU;
             }
 
+        case PREGUNTAJI:
+            if (ratonSobreBotonJugarI && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+            {
+                grid.Grid_Iniciar();
+                estadoj = JUEGOI;
+            }
+
+            break;
         case JUEGOI:
             if (ratonSobreBotonRegresar && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
             {
@@ -93,9 +105,9 @@ int main(void)
             {
                 DrawRectangleRoundedLines(botonJugarM, 0.3f, 6, WHITE);
             }
-            else if (ratonSobreBotonJugarI)
+            else if (ratonSobreBotonPreguntarJI)
             {
-                DrawRectangleRoundedLines(botonJugarI, 0.3f, 6, WHITE);
+                DrawRectangleRoundedLines(botonPreguntarJI, 0.3f, 6, WHITE);
             }
             else if (ratonSobreBotonRegresar)
             {
@@ -117,6 +129,20 @@ int main(void)
                 DrawRectangleRoundedLines(botonRegresar, 0.3f, 6, WHITE);
             }
         }
+        else if (estadoj == PREGUNTAJI)
+        {
+            if (ratonSobreBotonJugarI)
+            {
+                DrawRectangleRoundedLines(botonJugarI, 0.3f, 6, WHITE);
+            }
+        }
+        else if (estadoj == JUEGOI)
+        {
+            if (ratonSobreBotonRegresar)
+            {
+                DrawRectangleRoundedLines(botonRegresar, 0.3f, 6, WHITE);
+            }
+        }
 
         // Dibujos---------------------------------------------------------------------------------
         switch (estadoj)
@@ -129,9 +155,9 @@ int main(void)
             DrawRectangleRounded(botonJugarM, 0.3f, 6, ratonSobreBotonJugarM ? LIGHTGRAY : tetoRed);
             Button_DrawTextCentered("Juego Manual", botonJugarM, 28, WHITE);
 
-            // Botones de Juego Inteligente------------------------------------------------------------------------
-            DrawRectangleRounded(botonJugarI, 0.3f, 6, ratonSobreBotonJugarI ? LIGHTGRAY : tetoRed);
-            Button_DrawTextCentered("Juego Inteligente", botonJugarI, 28, WHITE);
+            // Botones de Juego Inteligente(estado que preguinta)------------------------------------------------------------------------
+            DrawRectangleRounded(botonPreguntarJI, 0.3f, 6, ratonSobreBotonPreguntarJI ? LIGHTGRAY : tetoRed);
+            Button_DrawTextCentered("Juego Inteligente", botonPreguntarJI, 28, WHITE);
 
             // Boton salir-----------------------------------------------------------------------------
             DrawRectangleRounded(botonSalir, 0.3f, 6, ratonSobreBotonSalir ? LIGHTGRAY : tetoRed);
@@ -150,6 +176,10 @@ int main(void)
             Button_DrawTextCentered("Sugerir", botonSugerir, 20, WHITE);
             break;
 
+        case PREGUNTAJI:
+            DrawRectangleRounded(botonJugarI, 0.3f, 6, ratonSobreBotonJugarI ? LIGHTGRAY : tetoRed);
+            Button_DrawTextCentered("Iniciar", botonJugarI, 28, WHITE);
+            break;
         case JUEGOI:
             grid.Grid_Actualizar();
             grid.Grid_Dibujar();
