@@ -38,9 +38,9 @@ int main()
     std::cout << "PRUEBA_TABLERO_VALOR_DIRECTO\n";
     std::cout << "----------------------------------------------\n";
     int arr[] {
-	 2, 5, 4,
-	 6, 1, 3,
-	 0, 7, 8
+	2, 5, 4,
+	6, 1, 3,
+	0, 7, 8
     };
     int r, c;
 
@@ -55,4 +55,20 @@ int main()
 
     t2.getZero(r, c);
     std::cout << "El cero está en (" << r << ", " << c<< ")\n";
+
+    std::cout << "\n"
+	      << "-----------------------------------------------\n"
+	      << " PRUEBA VECINOS\n"
+	      << "-----------------------------------------------\n";
+
+    Tablero tVecinos(t2);
+    std::cout << "Tablero \"Inicial\":\n";
+    tVecinos.print();
+    std::cout << "\n\nPosibles vecinos:\n";
+    auto vecinos{ tVecinos.vecinos() };
+    std::cout << "Hay " << vecinos.size() << " posibles vecinos!\n";
+    for(auto &tab : vecinos){
+	tab.print();
+	std::cout << "\n\n";
+    }
 }
