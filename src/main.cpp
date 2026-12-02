@@ -4,6 +4,10 @@
 #include "botones.hpp"
 #include "grid.hpp"
 #include "recuadrosPJI.hpp"
+#include "tablero.hpp"
+#include "game_tree.hpp"
+#include <cstdlib>
+#include <ctime>
 
 enum estados
 {
@@ -12,18 +16,6 @@ enum estados
     PREGUNTAJI,
     JUEGOI
 };
-
-static void reiniciar_cajas(vector<recuadrosPJI> &ini, vector<recuadrosPJI> &meta)
-{
-    for (recuadrosPJI &c : ini)
-    {
-        c.limpiar();
-    }
-    for (recuadrosPJI &c : meta)
-    {
-        c.limpiar();
-    }
-}
 
 //------------------------------------------------------------------------------------
 // Program main entry point
@@ -37,8 +29,7 @@ int main(void)
 
     SetTargetFPS(60); // SeBBt our game to run at 60 frames-per-second
     //---------------------------------------------------------------------------------------
-    // Deteccion de botones-------------------------------------------------------------------
-    //  Mouse------------------------
+    //  Inicializar cosas------------------------
 
     grid grid;
     grid.Grid_Iniciar();
@@ -66,6 +57,12 @@ int main(void)
     }
     vector<int> orden_INI;
     vector<int> orden_META;
+    vector<Tablero> rutaIA;
+    size_t pasoActual = 0;
+    bool sinSolucion = false;
+    int metaManualArr[constantes::Tablero_Full_Size] = {1, 2, 3, 4, 5, 6, 7, 8, 0};
+    Tablero tableroMetaManual(metaManualArr);
+    string mensajeSugerencia = "";
     // Main game loop-----------------------------------------------------------------------
     estados estadoj = MENU;
     while (!WindowShouldClose()) // Detect window close button or ESC key
@@ -83,6 +80,8 @@ int main(void)
 
         // MouseJugarI---------------------------------------------------------------------
         bool ratonSobreBotonJugarI = CheckCollisionPointRec(raton_posicion, botonJugarI);
+        bool ratonSobreBotonAleatorioINI = CheckCollisionPointRec(raton_posicion, botonAleatorioINI);
+        bool ratonSobreBotonAleatorioMETA = CheckCollisionPointRec(raton_posicion, botonAleatorioMETA);
 
         // MouseRegresar------------------------------------------------------
         bool ratonSobreBotonRegresar = CheckCollisionPointRec(raton_posicion, botonRegresar);
@@ -95,11 +94,14 @@ int main(void)
             if (ratonSobreBotonJugarM && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
             {
                 grid.Grid_Iniciar();
+                grid.Grid_CargarEstado(Tablero_Random(tableroMetaManual, 35));
+                mensajeSugerencia.clear();
                 estadoj = JUEGOM;
             }
             else if (ratonSobreBotonPreguntarJI_INI && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
             {
-                reiniciar_cajas(recibir_INI, recibir_META);
+                reiniciar_RecuadrosPJI(recibir_INI, recibir_META);
+                sinSolucion = false;
                 estadoj = PREGUNTAJI;
             }
             else if (ratonSobreBotonSalir && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
@@ -110,8 +112,34 @@ int main(void)
             break;
 
         case JUEGOM:
+            if (ratonSobreBotonSugerir && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+            {
+                Tablero estadoActual = grid.Grid_ObtenerTablero();
+                if (estadoActual == tableroMetaManual)
+                {
+                    mensajeSugerencia = "Ya resolviste el tablero";
+                }
+                else
+                {
+                    vector<Tablero> rutaSug = Arbol_conseguir(estadoActual, tableroMetaManual);
+                    if (rutaSug.size() > 1)
+                    {
+                        int br = -1, bc = -1;
+                        estadoActual.getZero(br, bc);
+                        int fichaSugerida = rutaSug[1].pos(br, bc);
+
+                        mensajeSugerencia = "Sugerencia: mueve el bloque " + to_string(fichaSugerida);
+                        grid.Grid_CargarEstado(conv_Tab_Vec(rutaSug[1]));
+                    }
+                    else
+                    {
+                        mensajeSugerencia = "No hay sugerencia disponible";
+                    }
+                }
+            }
             if (ratonSobreBotonRegresar && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
             {
+                mensajeSugerencia.clear();
                 estadoj = MENU;
             }
             break;
@@ -128,7 +156,8 @@ int main(void)
 
             if (ratonSobreBotonRegresar && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
             {
-                reiniciar_cajas(recibir_INI, recibir_META);
+                reiniciar_RecuadrosPJI(recibir_INI, recibir_META);
+                sinSolucion = false;
                 estadoj = MENU;
             }
             else if (ratonSobreBotonJugarI && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
@@ -146,14 +175,65 @@ int main(void)
                 {
                     orden_META.push_back(recibe.AEntero(0));
                 }
-                estadoj = JUEGOI;
+
+                int arrIni[constantes::Tablero_Full_Size]{};
+                int arrMeta[constantes::Tablero_Full_Size]{};
+                for (int i = 0; i < constantes::Tablero_Full_Size; ++i)
+                {
+                    arrIni[i] = (i < static_cast<int>(orden_INI.size())) ? orden_INI[i] : 0;
+                    arrMeta[i] = (i < static_cast<int>(orden_META.size())) ? orden_META[i] : 0;
+                }
+                Tablero tInicio(arrIni);
+                Tablero tFin(arrMeta);
+                rutaIA = Arbol_conseguir(tInicio, tFin);
+                pasoActual = 0;
+
+                if (!rutaIA.empty())
+                {
+                    sinSolucion = false;
+                    grid.Grid_CargarEstado(conv_Tab_Vec(rutaIA[0]));
+                    estadoj = JUEGOI;
+                }
+                else
+                {
+                    sinSolucion = true;
+                }
+            }
+            if (ratonSobreBotonAleatorioINI && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+            {
+                int baseArr[constantes::Tablero_Full_Size] = {1, 2, 3, 4, 5, 6, 7, 8, 0};
+                llenar_AleatoriamentePJI(recibir_INI, Tablero(baseArr), 30);
+                sinSolucion = false;
+            }
+            else if (ratonSobreBotonAleatorioMETA && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+            {
+                int baseArr[constantes::Tablero_Full_Size] = {1, 2, 3, 4, 5, 6, 7, 8, 0};
+                llenar_AleatoriamentePJI(recibir_META, Tablero(baseArr), 30);
+                sinSolucion = false;
             }
             break;
 
         case JUEGOI:
+            if (!rutaIA.empty())
+            {
+                if ((IsKeyPressed(KEY_SPACE) || IsKeyPressed(KEY_RIGHT)) && pasoActual + 1 < rutaIA.size())
+                {
+                    ++pasoActual;
+                    grid.Grid_CargarEstado(conv_Tab_Vec(rutaIA[pasoActual]));
+                }
+                else if (IsKeyPressed(KEY_LEFT) && pasoActual > 0)
+                {
+                    --pasoActual;
+                    grid.Grid_CargarEstado(conv_Tab_Vec(rutaIA[pasoActual]));
+                }
+            }
+
             if (ratonSobreBotonRegresar && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
             {
-                reiniciar_cajas(recibir_INI, recibir_META);
+                reiniciar_RecuadrosPJI(recibir_INI, recibir_META);
+                rutaIA.clear();
+                pasoActual = 0;
+                sinSolucion = false;
                 estadoj = MENU;
             }
             break;
@@ -210,9 +290,21 @@ int main(void)
             {
                 DrawRectangleRoundedLines(botonRegresar, 0.3f, 6, WHITE);
             }
+            if (ratonSobreBotonAleatorioINI)
+            {
+                DrawRectangleRoundedLines(botonAleatorioINI, 0.3f, 6, WHITE);
+            }
+            if (ratonSobreBotonAleatorioMETA)
+            {
+                DrawRectangleRoundedLines(botonAleatorioMETA, 0.3f, 6, WHITE);
+            }
         }
         else if (estadoj == JUEGOI)
         {
+            if (ratonSobreBotonSugerir)
+            {
+                DrawRectangleRoundedLines(botonSugerir, 0.3f, 6, WHITE);
+            }
             if (ratonSobreBotonRegresar)
             {
                 DrawRectangleRoundedLines(botonRegresar, 0.3f, 6, WHITE);
@@ -242,6 +334,10 @@ int main(void)
         case JUEGOM:
             grid.Grid_Actualizar();
             grid.Grid_Dibujar();
+            if (!mensajeSugerencia.empty())
+            {
+                DrawText(mensajeSugerencia.c_str(), 270, 475, 22, BLACK);
+            }
             // Boton Regresar-----------------------------------------------------------------------------
             DrawRectangleRounded(botonRegresar, 0.3f, 6, ratonSobreBotonRegresar ? LIGHTGRAY : tetoRed);
             Button_DrawTextCentered("Regresar", botonRegresar, 20, WHITE);
@@ -252,6 +348,11 @@ int main(void)
             break;
 
         case PREGUNTAJI:
+            if (sinSolucion)
+            {
+                Text_DrawTitleCentered("Sin solucion", 50, 20, tetoRed);
+            }
+
             DrawText("Estado Inicial", 125, 135, 24, BLACK);
             for (recuadrosPJI &recibe : recibir_INI)
             {
@@ -263,7 +364,11 @@ int main(void)
             {
                 recibe.dibujar();
             }
+            DrawRectangleRounded(botonAleatorioINI, 0.3f, 6, ratonSobreBotonAleatorioINI ? LIGHTGRAY : tetoRed);
+            Button_DrawTextCentered("Aleatorio", botonAleatorioINI, 20, WHITE);
 
+            DrawRectangleRounded(botonAleatorioMETA, 0.3f, 6, ratonSobreBotonAleatorioMETA ? LIGHTGRAY : tetoRed);
+            Button_DrawTextCentered("Aleatorio", botonAleatorioMETA, 20, WHITE);
             DrawRectangleRounded(botonJugarI, 0.3f, 6, ratonSobreBotonJugarI ? LIGHTGRAY : tetoRed);
             Button_DrawTextCentered("Iniciar", botonJugarI, 28, WHITE);
 
@@ -273,8 +378,10 @@ int main(void)
             break;
 
         case JUEGOI:
-            grid.Grid_Actualizar();
             grid.Grid_Dibujar();
+            // Boton sugerir
+            DrawRectangleRounded(botonSugerir, 0.3f, 6, ratonSobreBotonSugerir ? LIGHTGRAY : tetoRed);
+            Button_DrawTextCentered("Sugerir", botonSugerir, 20, WHITE);
             // Boton Regresar-----------------------------------------------------------------------------
             DrawRectangleRounded(botonRegresar, 0.3f, 6, ratonSobreBotonRegresar ? LIGHTGRAY : tetoRed);
             Button_DrawTextCentered("Regresar", botonRegresar, 20, WHITE);

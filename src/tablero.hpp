@@ -185,5 +185,31 @@ public:
 	return ans;
     }
 };
-
+inline std::vector<int> conv_Tab_Vec(const Tablero &t)
+{
+	std::vector<int> plano;
+    plano.reserve(constantes::Tablero_Full_Size);
+    for (int r = 0; r < constantes::Tablero_Size; ++r)
+    {
+        for (int c = 0; c < constantes::Tablero_Size; ++c)
+        {
+            plano.push_back(t.pos(r, c));
+        }
+    }
+    return plano;
+}
+inline std::vector<int> Tablero_Random(const Tablero &meta, int pasosMezcla = 30)
+{
+    Tablero actual = meta;
+    for (int i = 0; i < pasosMezcla; ++i)
+    {
+		std::vector<Tablero> opciones = actual.vecinos();
+        if (!opciones.empty())
+        {
+            int idx = rand() % static_cast<int>(opciones.size());
+            actual = opciones[idx];
+        }
+    }
+    return conv_Tab_Vec(actual);
+}
 #endif

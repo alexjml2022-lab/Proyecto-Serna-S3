@@ -29,7 +29,7 @@ public:
         int key = GetCharPressed();
         while (key > 0)
         {
-            if (key >= '1' && key <= '9' && texto.size() < maxChars)
+            if (key >= '0' && key <= '8' && texto.size() < maxChars)
             {
                 if (maxChars == 1)
                 {
@@ -77,13 +77,55 @@ public:
         }
     };
 
+    void setTexto(const string &nuevoTexto)
+    {
+        texto = nuevoTexto;
+        activa = false;
+    };
+
     bool EstaActiva()
     {
         return activa;
-    }
+    };
+
     void limpiar()
     {
         texto.clear();
         activa = false;
     };
 };
+
+static void reiniciar_RecuadrosPJI(vector<recuadrosPJI> &ini, vector<recuadrosPJI> &meta)
+{
+    for (recuadrosPJI &c : ini)
+    {
+        c.limpiar();
+    }
+    for (recuadrosPJI &c : meta)
+    {
+        c.limpiar();
+    }
+}
+
+static void llenar_AleatoriamentePJI(vector<recuadrosPJI> &cajas, const Tablero &base, int pasosMezcla = 30)
+{
+    Tablero actual = base;
+    for (int i = 0; i < pasosMezcla; ++i)
+    {
+        std::vector<Tablero> opciones = actual.vecinos();
+        if (!opciones.empty())
+        {
+            int idx = std::rand() % static_cast<int>(opciones.size());
+            actual = opciones[idx];
+        }
+    }
+
+    int k = 0;
+    for (int r = 0; r < constantes::Tablero_Size; ++r)
+    {
+        for (int c = 0; c < constantes::Tablero_Size; ++c)
+        {
+            cajas[k++].setTexto(std::to_string(actual.pos(r, c)));
+        }
+    }
+}

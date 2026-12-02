@@ -125,7 +125,51 @@ void grid::Grid_Dibujar()
         }
     }
 }
+void grid::Grid_SincronizarTablero(const Tablero &t)
+{
+    if (this->celdas == nullptr)
+        return;
 
+    for (int r = 0; r < this->numRens; r++)
+    {
+        for (int c = 0; c < this->numCols; c++)
+        {
+            this->celdas[r][c].setNum(t.pos(r, c));
+        }
+    }
+}
+
+void grid::Grid_CargarEstado(const std::vector<int> &estado)
+{
+    Grid_Borrar();
+    this->celdas = new bloques *[this->numRens];
+    int idContador = 0;
+
+    for (int r = 0; r < this->numRens; r++)
+    {
+        this->celdas[r] = new bloques[this->numCols];
+        for (int c = 0; c < this->numCols; c++)
+        {
+            int idx = r * this->numCols + c;
+            int val = (idx < static_cast<int>(estado.size())) ? estado[idx] : 0;
+            Rectangle rect = CalcularRectCelda(r, c);
+            this->celdas[r][c] = bloques(idContador++, this->tamCelda, val, rect);
+        }
+    }
+}
+Tablero grid::Grid_ObtenerTablero() const
+{
+    int arr[constantes::Tablero_Full_Size]{};
+    for (int r = 0; r < this->numRens; r++)
+    {
+        for (int c = 0; c < this->numCols; c++)
+        {
+            int val = (this->celdas != nullptr) ? this->celdas[r][c].getNum() : 0;
+            arr[r * this->numCols + c] = val;
+        }
+    }
+    return Tablero(arr);
+}
 void grid::Gridxd(grid &g)
 {
     g.Grid_Dibujar();
