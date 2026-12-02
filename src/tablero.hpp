@@ -14,6 +14,7 @@
 #include <cassert>
 #include <string>
 #include <cmath>
+#include <cstdlib>
 
 enum class Movements{
     UP,
@@ -82,10 +83,10 @@ public:
     std::vector<Movements> possibleMoves(int r, int c)  {
 	std::vector<Movements> mv;
 	
-	if(validCoord(r - 1, c) && at(r - 1, c) == 0) mv.push_back(Movements::UP);
-	if(validCoord(r + 1, c) && at(r + 1, c) == 0) mv.push_back(Movements::DOWN);
-	if(validCoord(r, c - 1) && at(r, c - 1) == 0) mv.push_back(Movements::LEFT);
-	if(validCoord(r, c + 1) && at(r, c + 1) == 0) mv.push_back(Movements::RIGHT);
+	if(validCoord(r - 1, c)) mv.push_back(Movements::UP);
+	if(validCoord(r + 1, c)) mv.push_back(Movements::DOWN);
+	if(validCoord(r, c - 1)) mv.push_back(Movements::LEFT);
+	if(validCoord(r, c + 1)) mv.push_back(Movements::RIGHT);
 
 	return mv;
     }
@@ -123,6 +124,10 @@ public:
 	return;
     }
 
+    void getZero(int &r, int &c){
+	findVal(0, r, c);
+    }
+
     int heuristic(Tablero &objective){
 	int h{ 0 };
 	
@@ -142,6 +147,37 @@ public:
 	}
 
 	return h;
+    }
+
+    std::vector<Tablero> vecinos(){
+	int row, col;
+	findVal(0, row, col);
+
+	std::vector<Movements> PosiblesMovimientos{ possibleMoves(row, col)};
+	auto tam{ PosiblesMovimientos.size()};
+	std::vector<Tablero> Vecinos(PosiblesMovimientos.size(), *this);
+
+	for(int i{ 0 }; i < static_cast<int>(tam); ++i){
+	    switch(PosiblesMovimientos[i]){
+	    case Movements::DOWN:
+		Vecinos[i].moveTo(row, col, row - 1, col);
+		break;
+	    case Movements::UP:
+		Vecinos[i].moveTo(row, col, row + 1, col);
+		break;
+	    case Movements::LEFT:
+		Vecinos[i].moveTo(row, col, row, col - 1);
+		break;
+	    case Movements::RIGHT:
+		Vecinos[i].moveTo(row, col, row, col + 1);
+		break;
+	    default:
+		std::exit(EXIT_FAILURE);
+		break;
+	    };
+	}
+
+	return Vecinos;
     }
 };
 
