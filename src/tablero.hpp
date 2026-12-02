@@ -14,6 +14,7 @@
 #include <cassert>
 #include <string>
 #include <cmath>
+#include <cstdlib>
 
 enum class Movements{
     UP,
@@ -66,6 +67,8 @@ public:
 	}
     }
 
+    bool operator==(const Tablero &other) const = default;
+
     void moveTo(int rOrigin, int cOrigin, int rDest, int cDest){
 
 	if(!validCoord(rOrigin, cOrigin) ||
@@ -79,13 +82,13 @@ public:
 	this->at(rOrigin, cOrigin) = tmp;
     }
     
-    std::vector<Movements> possibleMoves(int r, int c)  {
+    std::vector<Movements> possibleMoves(int r, int c) const {
 	std::vector<Movements> mv;
 	
-	if(validCoord(r - 1, c) && at(r - 1, c) == 0) mv.push_back(Movements::UP);
-	if(validCoord(r + 1, c) && at(r + 1, c) == 0) mv.push_back(Movements::DOWN);
-	if(validCoord(r, c - 1) && at(r, c - 1) == 0) mv.push_back(Movements::LEFT);
-	if(validCoord(r, c + 1) && at(r, c + 1) == 0) mv.push_back(Movements::RIGHT);
+	if(validCoord(r - 1, c)) mv.push_back(Movements::UP);
+	if(validCoord(r + 1, c)) mv.push_back(Movements::DOWN);
+	if(validCoord(r, c - 1)) mv.push_back(Movements::LEFT);
+	if(validCoord(r, c + 1)) mv.push_back(Movements::RIGHT);
 
 	return mv;
     }
@@ -94,10 +97,10 @@ public:
 	return this->at(r, c) == 0;
     }
 
-    void print() {
+    void print() const {
 	for(int i = 0; i < constantes::Tablero_Size; ++i){
 	    for(int j = 0; j < constantes::Tablero_Size; ++j){
-		std::cout << this->at(i, j) << " ";
+		std::cout << this->pos(i, j) << " ";
 	    }
 	    std::cout << '\n';
 	}
@@ -108,10 +111,15 @@ public:
 	return Datos[r * constantes::Tablero_Size + c];
     }
 
-    void findVal(int v, int &r, int &c){
+    int pos(int r, int c) const{
+	assert(validCoord(r, c) && "Coordenadas no-válidas");
+	return Datos[r * constantes::Tablero_Size + c];
+    }
+
+    void findVal(int v, int &r, int &c) const {
 	for(int i{ 0 }; i < constantes::Tablero_Size; ++i){
 	    for(int j{ 0 }; j < constantes::Tablero_Size; ++j){
-		if(this->at(i, j) == v){
+		if(this->pos(i, j) == v){
 		    r = i;
 		    c = j;
 		    return;
@@ -123,14 +131,18 @@ public:
 	return;
     }
 
-    int heuristic(Tablero &objective){
+    void getZero(int &r, int &c) const {
+	findVal(0, r, c);
+    }
+
+    int heuristic(const Tablero &objective) const {
 	int h{ 0 };
 	
 	for(int i{ 0 }; i < constantes::Tablero_Size; ++i){
 	    for(int j{ 0 }; j < constantes::Tablero_Size; ++j){
 		int currR, currC;
 		
-		int val{ objective.at(i, j) };
+		int val{ objective.pos(i, j) };
 		
 		if(val == 0) continue;
 		
@@ -142,6 +154,35 @@ public:
 	}
 
 	return h;
+    }
+
+    std::vector<Tablero> vecinos() const {
+	std::vector<Tablero> ans;
+
+	int br, bc;
+	getZero(br, bc);
+
+	//Para algo sirvió programación competitiva
+	//Chequen tremendo trucazo
+	static const int dr[]{ -1, 1, 0, 0 };
+	static const int dc[]{ 0, 0, -1, 1 };
+
+	for (int k{ 0 }; k < 4; ++k) {
+	    int nr{ br + dr[k] };
+	    int nc{ bc + dc[k] };
+	    
+	    if (nr < 0 || nr >= constantes::Tablero_Size ||
+		nc < 0 || nc >= constantes::Tablero_Size) continue;
+
+	    Tablero copia{ *this };
+	    int tmp{ copia.at(br, bc) };
+	    
+	    copia.at(br, bc) = copia.at(nr, nc);
+	    copia.at(nr, nc) = tmp;
+	    
+	    ans.push_back(copia);
+	}
+	return ans;
     }
 };
 
