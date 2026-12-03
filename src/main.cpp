@@ -147,11 +147,11 @@ int main(void)
         case PREGUNTAJI:
             for (recuadrosPJI &recibe : recibir_INI)
             {
-                recibe.actualizar(raton_posicion);
+                recibe.actualizar(raton_posicion, recibir_INI);
             }
             for (recuadrosPJI &recibe : recibir_META)
             {
-                recibe.actualizar(raton_posicion);
+                recibe.actualizar(raton_posicion, recibir_META);
             }
 
             if (ratonSobreBotonRegresar && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
@@ -216,7 +216,7 @@ int main(void)
         case JUEGOI:
             if (!rutaIA.empty())
             {
-                if ((IsKeyPressed(KEY_SPACE) || IsKeyPressed(KEY_RIGHT)) && pasoActual + 1 < rutaIA.size())
+                if ((ratonSobreBotonSugerir&&IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) && pasoActual + 1 < rutaIA.size())
                 {
                     ++pasoActual;
                     grid.Grid_CargarEstado(conv_Tab_Vec(rutaIA[pasoActual]));
@@ -257,6 +257,7 @@ int main(void)
                 DrawRectangleRoundedLines(botonJugarM, 0.3f, 6, WHITE);
             }
             else if (ratonSobreBotonPreguntarJI_INI)
+            
             {
                 DrawRectangleRoundedLines(botonPreguntarJI_INI, 0.3f, 6, WHITE);
             }

@@ -16,7 +16,7 @@ public:
     recuadrosPJI(Rectangle caja, int maxChars = 1, const string &inicial = "")
         : caja(caja), texto(inicial), activa(false), maxChars(maxChars) {};
 
-    void actualizar(Vector2 raton)
+    void actualizar(Vector2 raton, const vector<recuadrosPJI> &grupo)
     {
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
         {
@@ -31,13 +31,27 @@ public:
         {
             if (key >= '0' && key <= '8' && texto.size() < maxChars)
             {
-                if (maxChars == 1)
+                char digito = static_cast<char>(key);
+                bool yaPuestos = false;
+                for (const recuadrosPJI &otra : grupo)
                 {
-                    texto = string(1, static_cast<char>(key));
+                    if (&otra != this && !otra.getTexto().empty() && otra.getTexto()[0] == digito)
+                    {
+                        yaPuestos = true;
+                        break;
+                    }
                 }
-                else if (static_cast<int>(texto.size()) < maxChars)
+
+                if (!yaPuestos)
                 {
-                    texto.push_back(static_cast<char>(key));
+                    if (maxChars == 1)
+                    {
+                        texto = string(1, digito);
+                    }
+                    else if (static_cast<int>(texto.size()) < maxChars)
+                    {
+                        texto.push_back(digito);
+                    }
                 }
             }
             key = GetCharPressed();
@@ -82,7 +96,6 @@ public:
         texto = nuevoTexto;
         activa = false;
     };
-
     bool EstaActiva()
     {
         return activa;
@@ -93,6 +106,10 @@ public:
         texto.clear();
         activa = false;
     };
+    const string &getTexto() const
+    {
+        return texto;
+    }
 };
 
 static void reiniciar_RecuadrosPJI(vector<recuadrosPJI> &ini, vector<recuadrosPJI> &meta)
