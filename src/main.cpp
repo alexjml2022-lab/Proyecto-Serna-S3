@@ -6,15 +6,19 @@
 #include "recuadrosPJI.hpp"
 #include "tablero.hpp"
 #include "game_tree.hpp"
+#include "puntaje.hpp"
 #include <cstdlib>
 #include <ctime>
+#include <string>
 
 enum estados
 {
     MENU,
     JUEGOM,
     PREGUNTAJI,
-    JUEGOI
+    JUEGOI,
+    GANASTE,
+    PUNTAJES
 };
 
 //------------------------------------------------------------------------------------
@@ -24,6 +28,7 @@ int main(void)
 {
     // Initialization
     //--------------------------------------------------------------------------------------
+    std::srand(static_cast<unsigned>(std::time(nullptr)));
 
     InitWindow(screenWidth, screenHeight, "8-PUZZLE");
 
@@ -63,6 +68,13 @@ int main(void)
     int metaManualArr[constantes::Tablero_Full_Size] = {1, 2, 3, 4, 5, 6, 7, 8, 0};
     Tablero tableroMetaManual(metaManualArr);
     string mensajeSugerencia = "";
+
+    // Variables para pantalla GANASTE y puntajes--------------------------------------------
+    string nombreUsuario = "";
+    int puntosGanados = 0;
+    bool ganoMaquina = false;
+    recuadrosPJI cajaUsuario(cajaUserRect, 16);
+    vector<RegistroPuntaje> listaPuntajes;
     // Main game loop-----------------------------------------------------------------------
     estados estadoj = MENU;
     while (!WindowShouldClose()) // Detect window close button or ESC key
@@ -74,6 +86,7 @@ int main(void)
         // MouseMenu----------------------------------------------------------
         bool ratonSobreBotonJugarM = CheckCollisionPointRec(raton_posicion, botonJugarM);
         bool ratonSobreBotonPreguntarJI_INI = CheckCollisionPointRec(raton_posicion, botonPreguntarJI_INI);
+        bool ratonSobreBotonPuntajes = CheckCollisionPointRec(raton_posicion, botonPuntajes);
 
         // MouseJuegoManual----------------------------------------------------------
         bool ratonSobreBotonSugerir = CheckCollisionPointRec(raton_posicion, botonSugerir);
@@ -82,6 +95,9 @@ int main(void)
         bool ratonSobreBotonJugarI = CheckCollisionPointRec(raton_posicion, botonJugarI);
         bool ratonSobreBotonAleatorioINI = CheckCollisionPointRec(raton_posicion, botonAleatorioINI);
         bool ratonSobreBotonAleatorioMETA = CheckCollisionPointRec(raton_posicion, botonAleatorioMETA);
+
+        // MouseGanaste--------------------------------------------------------------------
+        bool ratonSobreBotonGuardar = CheckCollisionPointRec(raton_posicion, botonGuardar);
 
         // MouseRegresar------------------------------------------------------
         bool ratonSobreBotonRegresar = CheckCollisionPointRec(raton_posicion, botonRegresar);
@@ -96,6 +112,7 @@ int main(void)
                 grid.Grid_Iniciar();
                 grid.Grid_CargarEstado(Tablero_Random(tableroMetaManual, 35));
                 mensajeSugerencia.clear();
+                ganoMaquina = false;
                 estadoj = JUEGOM;
             }
             else if (ratonSobreBotonPreguntarJI_INI && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
@@ -103,6 +120,11 @@ int main(void)
                 reiniciar_RecuadrosPJI(recibir_INI, recibir_META);
                 sinSolucion = false;
                 estadoj = PREGUNTAJI;
+            }
+            else if (ratonSobreBotonPuntajes && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+            {
+                listaPuntajes = cargar_registros(constantes::Archivo_Default);
+                estadoj = PUNTAJES;
             }
             else if (ratonSobreBotonSalir && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
             {
@@ -137,6 +159,17 @@ int main(void)
                     }
                 }
             }
+
+            // Revisar si ya llego al estado meta en Juego Manual---------------------------
+            if (grid.Grid_ObtenerTablero() == tableroMetaManual)
+            {
+                nombreUsuario.clear();
+                puntosGanados = 100;
+                ganoMaquina = false;
+                cajaUsuario.limpiar();
+                estadoj = GANASTE;
+            }
+
             if (ratonSobreBotonRegresar && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
             {
                 mensajeSugerencia.clear();
@@ -192,6 +225,7 @@ int main(void)
                 {
                     sinSolucion = false;
                     grid.Grid_CargarEstado(conv_Tab_Vec(rutaIA[0]));
+                    ganoMaquina = false;
                     estadoj = JUEGOI;
                 }
                 else
@@ -216,10 +250,20 @@ int main(void)
         case JUEGOI:
             if (!rutaIA.empty())
             {
-                if ((ratonSobreBotonSugerir&&IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) && pasoActual + 1 < rutaIA.size())
+                if ((ratonSobreBotonSugerir && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) && pasoActual + 1 < rutaIA.size())
                 {
                     ++pasoActual;
                     grid.Grid_CargarEstado(conv_Tab_Vec(rutaIA[pasoActual]));
+
+                    // Al completar todos los pasos de la ruta pasa a GANASTE-------------
+                    if (pasoActual + 1 == rutaIA.size())
+                    {
+                        nombreUsuario.clear();
+                        puntosGanados = 50;
+                        ganoMaquina = true;
+                        estadoj = GANASTE;
+                        cajaUsuario.limpiar();
+                    }
                 }
                 else if (IsKeyPressed(KEY_LEFT) && pasoActual > 0)
                 {
@@ -234,6 +278,52 @@ int main(void)
                 rutaIA.clear();
                 pasoActual = 0;
                 sinSolucion = false;
+                estadoj = MENU;
+            }
+            break;
+
+        case GANASTE:
+            // Captura del nombre de usuario en pantalla GANASTE--------------------------
+            if (!ganoMaquina)
+            {
+                cajaUsuario.actualizarTexto(raton_posicion);
+            }
+
+            if ((ratonSobreBotonGuardar && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) || IsKeyPressed(KEY_ENTER))
+            {
+                if (ganoMaquina)
+                {
+                    PuntajeMaquina pm(puntosGanados, constantes::Archivo_Default);
+                    pm.guardarPuntaje();
+                }
+                else
+                {
+                    string textoIngresado = cajaUsuario.getTexto();
+                    string nomFinal = textoIngresado.empty() ? constantes::Nombre_Default : textoIngresado;
+                    PuntajeJugador pj(puntosGanados, nomFinal, constantes::Archivo_Default);
+                    pj.guardarPuntaje();
+                }
+
+                reiniciar_RecuadrosPJI(recibir_INI, recibir_META);
+                rutaIA.clear();
+                pasoActual = 0;
+                mensajeSugerencia.clear();
+                estadoj = MENU;
+            }
+
+            if (ratonSobreBotonRegresar && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+            {
+                reiniciar_RecuadrosPJI(recibir_INI, recibir_META);
+                rutaIA.clear();
+                pasoActual = 0;
+                mensajeSugerencia.clear();
+                estadoj = MENU;
+            }
+            break;
+
+        case PUNTAJES:
+            if (ratonSobreBotonRegresar && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+            {
                 estadoj = MENU;
             }
             break;
@@ -257,13 +347,16 @@ int main(void)
                 DrawRectangleRoundedLines(botonJugarM, 0.3f, 6, WHITE);
             }
             else if (ratonSobreBotonPreguntarJI_INI)
-            
             {
                 DrawRectangleRoundedLines(botonPreguntarJI_INI, 0.3f, 6, WHITE);
             }
             else if (ratonSobreBotonRegresar)
             {
                 DrawRectangleRoundedLines(botonRegresar, 0.3f, 6, WHITE);
+            }
+            else if (ratonSobreBotonPuntajes)
+            {
+                DrawRectangleRoundedLines(botonPuntajes, 0.3f, 6, WHITE);
             }
             else if (ratonSobreBotonSalir)
             {
@@ -311,6 +404,24 @@ int main(void)
                 DrawRectangleRoundedLines(botonRegresar, 0.3f, 6, WHITE);
             }
         }
+        else if (estadoj == GANASTE)
+        {
+            if (ratonSobreBotonGuardar)
+            {
+                DrawRectangleRoundedLines(botonGuardar, 0.3f, 6, WHITE);
+            }
+            if (ratonSobreBotonRegresar)
+            {
+                DrawRectangleRoundedLines(botonRegresar, 0.3f, 6, WHITE);
+            }
+        }
+        else if (estadoj == PUNTAJES)
+        {
+            if (ratonSobreBotonRegresar)
+            {
+                DrawRectangleRoundedLines(botonRegresar, 0.3f, 6, WHITE);
+            }
+        }
 
         // Dibujos---------------------------------------------------------------------------------
         switch (estadoj)
@@ -326,6 +437,10 @@ int main(void)
             // Botones de Juego Inteligente(estado que preguinta)------------------------------------------------------------------------
             DrawRectangleRounded(botonPreguntarJI_INI, 0.3f, 6, ratonSobreBotonPreguntarJI_INI ? LIGHTGRAY : tetoRed);
             Button_DrawTextCentered("Juego Inteligente", botonPreguntarJI_INI, 28, WHITE);
+
+            // Botones de puntaje
+            DrawRectangleRounded(botonPuntajes, 0.3f, 6, ratonSobreBotonPuntajes ? LIGHTGRAY : tetoRed);
+            Button_DrawTextCentered("Puntajes", botonPuntajes, 28, WHITE);
 
             // Boton salir-----------------------------------------------------------------------------
             DrawRectangleRounded(botonSalir, 0.3f, 6, ratonSobreBotonSalir ? LIGHTGRAY : tetoRed);
@@ -387,6 +502,66 @@ int main(void)
             DrawRectangleRounded(botonRegresar, 0.3f, 6, ratonSobreBotonRegresar ? LIGHTGRAY : tetoRed);
             Button_DrawTextCentered("Regresar", botonRegresar, 20, WHITE);
             break;
+
+        case GANASTE:
+            Text_DrawTitleCentered("¡Ganaste!", 100, 48, BLACK);
+            DrawText(TextFormat("Puntos obtenidos: %d", puntosGanados), screenWidth / 2 - 120, 175, 24, BLACK);
+
+            if (!ganoMaquina)
+            {
+                DrawText("Escribe tu usuario (haz clic en el recuadro):", screenWidth / 2 - 180, 235, 20, BLACK);
+                cajaUsuario.dibujar();
+            }
+            else
+            {
+                DrawText("Ruta completada por TERMINATOR", screenWidth / 2 - 175, 260, 22, BLACK);
+            }
+
+            // Boton Guardar------------------------------------------------------------------------------
+            DrawRectangleRounded(botonGuardar, 0.3f, 6, ratonSobreBotonGuardar ? LIGHTGRAY : tetoRed);
+            Button_DrawTextCentered("Guardar", botonGuardar, 24, WHITE);
+
+            // Boton Regresar-----------------------------------------------------------------------------
+            DrawRectangleRounded(botonRegresar, 0.3f, 6, ratonSobreBotonRegresar ? LIGHTGRAY : tetoRed);
+            Button_DrawTextCentered("Regresar", botonRegresar, 20, WHITE);
+            break;
+
+        case PUNTAJES:
+            Text_DrawTitleCentered("Puntajes", 50, 42, BLACK);
+
+            // Encabezados de columnas
+            DrawText("Usuario", 110, 125, 24, tetoRed);
+            DrawText("Puntos", 380, 125, 24, tetoRed);
+            DrawText("Fecha", 560, 125, 24, tetoRed);
+            DrawLine(100, 155, 700, 155, BLACK);
+
+            if (listaPuntajes.empty())
+            {
+                DrawText("Aun no hay puntajes guardados.", 220, 210, 22, GRAY);
+            }
+            else
+            {
+                int maxFilas = 8; // Cabe comodo encima de botonRegresar (y = 500)
+                int filasAMostrar = static_cast<int>(listaPuntajes.size()) < maxFilas
+                                        ? static_cast<int>(listaPuntajes.size())
+                                        : maxFilas;
+
+                for (int i = 0; i < filasAMostrar; ++i)
+                {
+                    int yFila = 175 + i * 36;
+                    const RegistroPuntaje &reg = listaPuntajes[i];
+
+                    DrawText(reg.nombre.c_str(), 110, yFila, 22, BLACK);
+                    DrawText(TextFormat("%d", reg.puntos), 380, yFila, 22, BLACK);
+                    DrawText(reg.fecha.c_str(), 560, yFila, 22, BLACK);
+                }
+            }
+
+            // Boton Regresar
+            DrawRectangleRounded(botonRegresar, 0.3f, 6, ratonSobreBotonRegresar ? LIGHTGRAY : tetoRed);
+            Button_DrawTextCentered("Regresar", botonRegresar, 20, WHITE);
+            break;
+            
         default:
             break;
         }

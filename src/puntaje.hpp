@@ -4,54 +4,152 @@
 #include <iostream>
 #include <string>
 #include <fstream>
+#include <sstream>
+#include <vector>
+#include <ctime>
 
-class Puntaje{
+struct RegistroPuntaje
+{
+    std::string nombre;
+    int puntos{0};
+    std::string fecha;
+};
+
+inline std::string fecha_actual_str()
+{
+    std::time_t ahora{std::time(nullptr)};
+    std::tm *tm_local{std::localtime(&ahora)};
+    if (!tm_local)
+    {
+        return "0000-00-00";
+    }
+    char buf[16];
+    std::strftime(buf, sizeof(buf), "%Y-%m-%d", tm_local);
+    return std::string(buf);
+}
+
+inline std::vector<RegistroPuntaje> cargar_registros(const std::string &rutaArchivo)
+{
+    std::vector<RegistroPuntaje> registros;
+    std::ifstream in(rutaArchivo);
+    if (!in.is_open())
+    {
+        return registros;
+    }
+
+    std::string linea;
+    while (std::getline(in, linea))
+    {
+        if (linea.empty())
+            continue;
+        std::istringstream iss(linea);
+        RegistroPuntaje reg;
+        // Formato por linea: <nombre> <puntos> <fecha>
+        if (iss >> reg.nombre >> reg.puntos >> reg.fecha)
+        {
+            registros.push_back(reg);
+        }
+    }
+    return registros;
+}
+
+inline void guardar_o_acumular_en_archivo(const std::string &rutaArchivo,
+                                          const std::string &nombreJugador,
+                                          int puntosGanados)
+{
+    std::vector<RegistroPuntaje> registros{cargar_registros(rutaArchivo)};
+    std::string hoy{fecha_actual_str()};
+    bool encontrado{false};
+
+    for (RegistroPuntaje &reg : registros)
+    {
+        if (reg.nombre == nombreJugador)
+        {
+            reg.puntos += puntosGanados;
+            reg.fecha = hoy;
+            encontrado = true;
+            break;
+        }
+    }
+
+    if (!encontrado)
+    {
+        registros.push_back({nombreJugador, puntosGanados, hoy});
+    }
+
+    std::ofstream out(rutaArchivo, std::ios::out | std::ios::trunc);
+    if (!out.is_open())
+    {
+        std::cerr << "No se pudo abrir el archivo de puntajes: " << rutaArchivo << "\n";
+        return;
+    }
+
+    for (const RegistroPuntaje &reg : registros)
+    {
+        out << reg.nombre << " " << reg.puntos << " " << reg.fecha << "\n";
+    }
+}
+
+class Puntaje
+{
 public:
     virtual void guardarPuntaje() const = 0;
     virtual int obtenerPuntaje() const = 0;
     ~Puntaje() = default;
 };
 
-class PuntajeJugador : public Puntaje{
-    int puntos{ 0 };
-    std::string nombre{ constantes::Nombre_Default };
-    std::string archivo{ constantes::Archivo_Default };
+class PuntajeJugador : public Puntaje
+{
+    int puntos{0};
+    std::string nombre{constantes::Nombre_Default};
+    std::string archivo{constantes::Archivo_Default};
+
 public:
-    PuntajeJugador(int p) : puntos(p){}
-    
-    void guardarPuntaje() const override{
-	std::fstream file(constantes::Archivo_Default, std::ios::app);
-
-	file << nombre << " " << puntos << "\n";
-
-	file.close();
+    PuntajeJugador(int p,
+                   const std::string &nom = constantes::Nombre_Default,
+                   const std::string &arch = constantes::Archivo_Default)
+        : puntos(p),
+          nombre(nom.empty() ? constantes::Nombre_Default : nom),
+          archivo(arch.empty() ? constantes::Archivo_Default : arch)
+    {
     }
 
-    int obtenerPuntaje() const override{
-	return puntos;
+    void guardarPuntaje() const override
+    {
+        guardar_o_acumular_en_archivo(archivo, nombre, puntos);
     }
 
-    std::string obtenerNombre() const{
-	return nombre;
+    int obtenerPuntaje() const override
+    {
+        return puntos;
+    }
+
+    std::string obtenerNombre() const
+    {
+        return nombre;
     }
 };
 
-class PuntajeMaquina : public Puntaje{
-    int puntos{ 0 };
-    std::string archivo{ constantes::Archivo_Default };
+class PuntajeMaquina : public Puntaje
+{
+    int puntos{0};
+    std::string archivo{constantes::Archivo_Default};
+
 public:
-    PuntajeMaquina(int p) : puntos(p){}
-
-    void guardarPuntaje() const override{
-	std::fstream file(constantes::Archivo_Default, std::ios::app);
-
-	file << "TERMINATOR " << puntos <<"\n";
-
-	file.close();
+    PuntajeMaquina(int p, const std::string &arch = constantes::Archivo_Default)
+        : puntos(p),
+          archivo(arch.empty() ? constantes::Archivo_Default : arch)
+    {
     }
-    
-    int obtenerPuntaje() const override {
-	return puntos;
+
+    void guardarPuntaje() const override
+    {
+        guardar_o_acumular_en_archivo(archivo, "TERMINATOR", puntos);
+    }
+
+    int obtenerPuntaje() const override
+    {
+        return puntos;
     }
 };
 

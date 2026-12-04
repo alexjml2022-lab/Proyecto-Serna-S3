@@ -74,6 +74,33 @@ public:
         Color colorTexto = texto.empty() ? tetoGrey : tetoDark;
         DrawText(str, caja.x + 22, caja.y + 10, 24, colorTexto);
     };
+    
+    void actualizarTexto(Vector2 raton)
+    {
+        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+        {
+            activa = CheckCollisionPointRec(raton, caja);
+        }
+        if (!activa)
+        {
+            return;
+        }
+
+        if (IsKeyPressed(KEY_BACKSPACE) && !texto.empty())
+        {
+            texto.pop_back();
+        }
+
+        int key = GetCharPressed();
+        while (key > 0)
+        {
+            if (key >= 32 && key <= 126 && static_cast<int>(texto.size()) < maxChars)
+            {
+                texto.push_back(static_cast<char>(key));
+            }
+            key = GetCharPressed();
+        }
+    }
 
     int AEntero(int defecto = 1) const
     {
