@@ -36,9 +36,11 @@ int main(void)
     //---------------------------------------------------------------------------------------
     //  Inicializar cosas------------------------
 
+    //inicializar tablero
     grid grid;
     grid.Grid_Iniciar();
 
+    //inicializar bloques que reciben 
     vector<recuadrosPJI> recibir_INI;
     for (int i = 0; i < 9; i++)
     {
@@ -255,7 +257,6 @@ int main(void)
                     ++pasoActual;
                     grid.Grid_CargarEstado(conv_Tab_Vec(rutaIA[pasoActual]));
 
-                    // Al completar todos los pasos de la ruta pasa a GANASTE-------------
                     if (pasoActual + 1 == rutaIA.size())
                     {
                         nombreUsuario.clear();

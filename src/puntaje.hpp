@@ -1,3 +1,9 @@
+/* Archivo de implementación de puntajes.
+ * Usa herencia porque se nos olvidó usarlo en las demás clases
+ * del proyecto.
+ *
+ * José Rodrigo Cisneros Murillo
+ */
 #ifndef PUNTAJE_HPP
 #define PUNTAJE_HPP
 #include "constantes.h"
@@ -15,6 +21,7 @@ struct RegistroPuntaje
     std::string fecha;
 };
 
+//metodo que obtiene la fehca actual
 inline std::string fecha_actual_str()
 {
     std::time_t ahora{std::time(nullptr)};
@@ -28,6 +35,7 @@ inline std::string fecha_actual_str()
     return std::string(buf);
 }
 
+//metodo que recibe el nombre del archivo y carga su contenido
 inline std::vector<RegistroPuntaje> cargar_registros(const std::string &rutaArchivo)
 {
     std::vector<RegistroPuntaje> registros;
@@ -53,6 +61,7 @@ inline std::vector<RegistroPuntaje> cargar_registros(const std::string &rutaArch
     return registros;
 }
 
+//funcion que toma el nobre del archivo, jugador y su puntaje para guardalo en el documento
 inline void guardar_o_acumular_en_archivo(const std::string &rutaArchivo,
                                           const std::string &nombreJugador,
                                           int puntosGanados)
@@ -89,7 +98,7 @@ inline void guardar_o_acumular_en_archivo(const std::string &rutaArchivo,
         out << reg.nombre << " " << reg.puntos << " " << reg.fecha << "\n";
     }
 }
-
+//Clase abstracta de puntajes
 class Puntaje
 {
 public:
@@ -98,6 +107,7 @@ public:
     ~Puntaje() = default;
 };
 
+//Clase de puntajes de jugador (el jugador pone su nombre)
 class PuntajeJugador : public Puntaje
 {
     int puntos{0};
@@ -130,6 +140,7 @@ public:
     }
 };
 
+//Clase de puntaje de máquina (el nombre sale de constantes.h)
 class PuntajeMaquina : public Puntaje
 {
     int puntos{0};

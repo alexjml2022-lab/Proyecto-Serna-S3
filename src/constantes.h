@@ -1,3 +1,7 @@
+/* Este archivo define constantes usadas en todo el proyecto.
+ *
+ * Autor: José Rodrigo Cisneros Murillo
+ */
 #ifndef CONSTANTES_H
 #define CONSTANTES_H
 

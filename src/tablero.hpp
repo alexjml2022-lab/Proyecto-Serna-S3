@@ -16,6 +16,8 @@
 #include <cmath>
 #include <cstdlib>
 
+//Enumeración de posibles movimientos de una pieza
+//en el tablero
 enum class Movements{
     UP,
     DOWN,
@@ -23,6 +25,7 @@ enum class Movements{
     RIGHT
 };
 
+//String de acuerdo al valor de enumeración
 inline std::string MovementToString(Movements mv){
     switch(mv){
     case Movements::UP: return "UP";
@@ -33,10 +36,19 @@ inline std::string MovementToString(Movements mv){
     }
 }
 
+
+//Distancias manhattan
 inline int manhattan(int ar, int ac, int br, int bc){
     return std::abs(ar - br) + std::abs(ac - bc);
 }
 
+/*
+ * Clase de tablero, representación usando std::array, con funciones
+ * para mover, comparar, sacar tablleros vecinos, encontrar 0.
+ *
+ * Tiene también método para calcular la heurística dado una posición
+ * de tablero final
+ */
 class Tablero{
 private:
     
@@ -185,6 +197,8 @@ public:
 	return ans;
     }
 };
+
+//Convierte el tablero de std::array a std::vector
 inline std::vector<int> conv_Tab_Vec(const Tablero &t)
 {
 	std::vector<int> plano;
@@ -198,6 +212,8 @@ inline std::vector<int> conv_Tab_Vec(const Tablero &t)
     }
     return plano;
 }
+
+//Randomiza el tablero
 inline std::vector<int> Tablero_Random(const Tablero &meta, int pasosMezcla = 30)
 {
     Tablero actual = meta;

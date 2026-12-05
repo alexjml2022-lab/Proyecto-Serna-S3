@@ -12,6 +12,7 @@ Rectangle grid::CalcularRectCelda(int r, int c) const
         originY + r * tamCelda + gap,
         tamCelda - gap * 2.0f,
         tamCelda - gap * 2.0f};
+        //calcula la poscion de cada ficha/espacio
 }
 void grid::Grid_Iniciar()
 {
@@ -44,6 +45,7 @@ void grid::Grid_InicializarMatriz()
             this->celdas[r][c] = bloques(idContador++, this->tamCelda, inicial[r][c], rect);
         }
     }
+    //Inicia los espacios al crear bloques
 }
 
 void grid::Grid_Borrar()
@@ -85,8 +87,6 @@ bool grid::IntentarMoverBloque(int r, int c)
             }
         }
     }
-
-    /*  En construccion para omplementar a* uwu */
     return false;
 }
 

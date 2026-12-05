@@ -18,8 +18,10 @@ public:
 
     void actualizar(Vector2 raton, const vector<recuadrosPJI> &grupo)
     {
+        //Actualiza de forma constante los nnumeros que reciben los recuadros INI y META
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
         {
+            //Detecta el mouse
             activa = CheckCollisionPointRec(raton, caja);
         }
         if (!activa)
@@ -31,6 +33,7 @@ public:
         {
             if (key >= '0' && key <= '8' && texto.size() < maxChars)
             {
+                //Solo lee los numeros del 0 al 8
                 char digito = static_cast<char>(key);
                 bool yaPuestos = false;
                 for (const recuadrosPJI &otra : grupo)
@@ -40,6 +43,7 @@ public:
                         yaPuestos = true;
                         break;
                     }
+                    //Realiza una comparacion entre los numeros ya puestos y los marca como verdaderos para que ya no se puedan asignar 
                 }
 
                 if (!yaPuestos)
@@ -77,6 +81,7 @@ public:
     
     void actualizarTexto(Vector2 raton)
     {
+        //Metodo parecido al de actualizar pero que sirve para los recuadors de los usuarios
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
         {
             activa = CheckCollisionPointRec(raton, caja);
@@ -104,6 +109,7 @@ public:
 
     int AEntero(int defecto = 1) const
     {
+        //Pone por default 1 al seleccionar un cuadro
         if (texto.empty())
         {
             return defecto;
@@ -112,7 +118,7 @@ public:
         {
             return stoi(texto);
         }
-        catch (const std::exception &e)
+        catch (const exception &e)
         {
             return defecto;
         }
@@ -153,15 +159,18 @@ static void reiniciar_RecuadrosPJI(vector<recuadrosPJI> &ini, vector<recuadrosPJ
 
 static void llenar_AleatoriamentePJI(vector<recuadrosPJI> &cajas, const Tablero &base, int pasosMezcla = 30)
 {
+    //llena de forma aleatoriamente INI y META
     Tablero actual = base;
     for (int i = 0; i < pasosMezcla; ++i)
     {
-        std::vector<Tablero> opciones = actual.vecinos();
+        vector<Tablero> opciones = actual.vecinos();
         if (!opciones.empty())
         {
-            int idx = std::rand() % static_cast<int>(opciones.size());
+            int idx = rand() % static_cast<int>(opciones.size());
             actual = opciones[idx];
         }
+        //LLena la matriz del 0 al 8 y para garantizar que no se repitan revisa uno por uno las posiciones de las fichas
+        //con el numero random que se saco
     }
 
     int k = 0;
@@ -169,7 +178,8 @@ static void llenar_AleatoriamentePJI(vector<recuadrosPJI> &cajas, const Tablero 
     {
         for (int c = 0; c < constantes::Tablero_Size; ++c)
         {
-            cajas[k++].setTexto(std::to_string(actual.pos(r, c)));
+            cajas[k++].setTexto(to_string(actual.pos(r, c)));
         }
+        //coloca todos los numeros ya puestos en el tablero para colocarlos en los recuadros INI y META
     }
 }

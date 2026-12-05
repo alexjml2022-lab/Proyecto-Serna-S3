@@ -6,7 +6,7 @@ bloques::bloques() : id(0), tam(0), num(0), rect{0, 0, 0, 0} {};
 bloques::bloques(int id, int tam, int num, Rectangle rect) : id(id), tam(tam), num(num), rect(rect) {};
 
 bloques::~bloques() {};
-
+//dibuja una ficho o un espacio vacio
 void bloques::Dibujar()
 {
     if (num == 0)
@@ -34,6 +34,7 @@ void bloques::Dibujar()
         BLACK);
 }
 
+//cabia de color si esta seleccionado
 bool bloques::Seleccionado()
 {
     return (num != 0) &&
